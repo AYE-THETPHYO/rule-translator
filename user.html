@@ -13,7 +13,7 @@
   </head>
   <body class="user-page">
     <nav class="top-nav">
-      <a class="brand has-logo" href="user.html"><span class="brand-stack"><img class="brand-beisia" src="beisia-logo.png" alt="Beisia" /><span class="brand-company" aria-label="うんまいファクトリー"><span class="r">う</span><span class="o">ん</span><span class="r">まいファクトリー</span></span></span></a>
+      <a class="brand has-logo" href="user.html"><span class="brand-stack"><span class="brand-company" aria-label="うんまいファクトリー"><span class="r">う</span><span class="o">ん</span><span class="r">まいファクトリー</span></span></span></a>
     </nav>
 
     <div class="user-shell">
@@ -46,6 +46,11 @@
             </span>
           </label>
           <button id="feed-show-all" class="secondary-btn" type="button" hidden>すべて表示 <small>Show all</small></button>
+        </div>
+        <div id="feed-filter" class="chip-row feed-filter" role="group" aria-label="表示する内容 / Show">
+          <button class="chip active" data-filter="all" type="button">すべて <small>All</small></button>
+          <button class="chip" data-filter="notices" type="button">朝礼・連絡 <small>Daily notices</small><span class="filter-new" data-new-for="notices" hidden></span></button>
+          <button class="chip" data-filter="rules" type="button">新しいルール <small>New rules</small><span class="filter-new" data-new-for="rules" hidden></span></button>
         </div>
         <div id="notice-feed" class="notice-feed"></div>
       </section>

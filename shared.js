@@ -637,10 +637,12 @@ function getTranslator() {
   }
   return translatorPromise;
 }
+let announcedReady = false;
 self.onmessage = async (event) => {
   const { id, text, tgt, maxTokens } = event.data;
   try {
     const translator = await getTranslator();
+    if (!announcedReady) { announcedReady = true; self.postMessage({ type: "ready" }); }
     const [result] = await translator(text, {
       src_lang: "jpn_Jpan",
       tgt_lang: tgt,
@@ -659,6 +661,18 @@ self.onmessage = async (event) => {
 let localAiWorker = null;
 let localAiSeq = 0;
 const localAiPending = new Map();
+let localAiReady = false;   // モデルの起動が終わったか
+let localAiBroken = false;  // 一度止まったら、このページを開いている間は使わない(MyMemoryに切り替え)
+const LOCAL_AI_START_TIMEOUT = 6 * 60 * 1000; // 初回: ダウンロード後の起動を含めて最大6分
+const LOCAL_AI_CALL_TIMEOUT = 90 * 1000;      // 起動後: 1文あたり最大90秒
+
+function stopLocalAi(reason) {
+  localAiBroken = true;
+  if (localAiWorker) localAiWorker.terminate();
+  localAiWorker = null;
+  localAiPending.forEach((pending) => pending.reject(new Error(reason)));
+  localAiPending.clear();
+}
 
 function getLocalAiWorker() {
   if (!localAiWorker) {
@@ -667,7 +681,16 @@ function getLocalAiWorker() {
     localAiWorker.onmessage = (event) => {
       const message = event.data;
       if (message.type === "progress") {
-        localAiProgress?.(`翻訳AIを準備しています(初回のみ)… ${Math.round(message.loaded / 1048576)} / ${Math.round(message.total / 1048576)} MB`);
+        if (message.loaded >= message.total) {
+          localAiProgress?.("翻訳AIを起動しています… パソコンによって1〜5分かかります。画面を閉じずにお待ちください。");
+        } else {
+          localAiProgress?.(`翻訳AIを準備しています(初回のみ)… ${Math.round(message.loaded / 1048576)} / ${Math.round(message.total / 1048576)} MB`);
+        }
+        return;
+      }
+      if (message.type === "ready") {
+        localAiReady = true;
+        localAiProgress?.("翻訳AIの準備ができました。翻訳しています…");
         return;
       }
       const pending = localAiPending.get(message.id);
@@ -677,9 +700,7 @@ function getLocalAiWorker() {
       else pending.reject(new Error(message.message));
     };
     localAiWorker.onerror = (event) => {
-      localAiPending.forEach((pending) => pending.reject(new Error(event.message || "翻訳AIでエラーが発生しました。")));
-      localAiPending.clear();
-      localAiWorker = null;
+      stopLocalAi(event.message || "翻訳AIでエラーが発生しました。");
     };
   }
   return localAiWorker;
@@ -690,8 +711,17 @@ function runLocalAi(text, targetCode) {
   const maxTokens = Math.min(256, Math.ceil(text.length * 3) + 16);
   return new Promise((resolve, reject) => {
     localAiSeq += 1;
-    localAiPending.set(localAiSeq, { resolve, reject });
-    getLocalAiWorker().postMessage({ id: localAiSeq, text, tgt: targetCode, maxTokens });
+    const id = localAiSeq;
+    const limit = localAiReady ? LOCAL_AI_CALL_TIMEOUT : LOCAL_AI_START_TIMEOUT;
+    const timer = setTimeout(() => {
+      // 止まったまま(メモリ不足など)なら翻訳AIをやめて、次の方法(MyMemory)で翻訳を続ける
+      stopLocalAi("翻訳AIが時間内に応答しませんでした。");
+    }, limit);
+    localAiPending.set(id, {
+      resolve: (value) => { clearTimeout(timer); resolve(value); },
+      reject: (error) => { clearTimeout(timer); reject(error); },
+    });
+    getLocalAiWorker().postMessage({ id, text, tgt: targetCode, maxTokens });
   });
 }
 
@@ -724,8 +754,10 @@ function removeRepeats(text) {
 }
 
 async function translateWithLocalAi(text, lang) {
-  if (!localAiEnabled || !supportsLocalAi(lang)) return null;
+  if (!localAiEnabled || localAiBroken || !supportsLocalAi(lang)) return null;
   try {
+    const total = splitForLocalAi(String(text)).length;
+    let done = 0;
     const lines = [];
     for (const line of String(text).split(/\n+/)) {
       const parts = [];
@@ -735,6 +767,8 @@ async function translateWithLocalAi(text, lang) {
           continue;
         }
         parts.push(removeRepeats((await runLocalAi(piece, NLLB_CODES[lang])).trim()));
+        done += 1;
+        if (localAiReady && total > 1) localAiProgress?.(`翻訳AIで翻訳しています… ${done} / ${total}`);
       }
       const joinedLine = parts.filter(Boolean).join(NO_SPACE_JOIN.has(lang) ? "" : " ");
       if (joinedLine) lines.push(joinedLine);
@@ -742,6 +776,7 @@ async function translateWithLocalAi(text, lang) {
     return lines.join("\n") || null;
   } catch (error) {
     console.warn("翻訳AIでの翻訳に失敗しました", error);
+    if (localAiBroken) localAiProgress?.("翻訳AIが止まったため、オンライン翻訳(MyMemory)に切り替えて続けています…");
     return null;
   }
 }

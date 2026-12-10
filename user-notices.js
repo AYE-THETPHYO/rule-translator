@@ -13,6 +13,53 @@ const noticeNewCount = document.getElementById("notice-new-count");
 
 let userNotices = [];
 let currentView = "notices";
+// お知らせタブの中の絞り込み: all(すべて) / notices(朝礼・連絡) / rules(新しいルール)
+const FILTER_KEY = "company-rule-feed-filter-v1";
+const feedFilterBox = document.getElementById("feed-filter");
+let feedFilter = "all";
+try {
+  const savedFilter = localStorage.getItem(FILTER_KEY);
+  if (["all", "notices", "rules"].includes(savedFilter)) feedFilter = savedFilter;
+} catch {
+  /* 無視 */
+}
+const showNoticeItems = () => feedFilter !== "rules";
+const showRuleItems = () => feedFilter !== "notices";
+
+function updateFilterChips() {
+  feedFilterBox.querySelectorAll("[data-filter]").forEach((button) => {
+    const active = button.dataset.filter === feedFilter;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  const counts = {
+    notices: userNotices.filter((notice) => isNew(notice.createdAt)).length,
+    rules: rules.filter((rule) => isNew(rule.updatedAt)).length,
+  };
+  feedFilterBox.querySelectorAll("[data-new-for]").forEach((badge) => {
+    const count = counts[badge.dataset.newFor];
+    badge.hidden = !count;
+    badge.textContent = count;
+  });
+}
+
+feedFilterBox.addEventListener("click", (event) => {
+  const filter = event.target.closest("[data-filter]")?.dataset.filter;
+  if (!filter || filter === feedFilter) return;
+  feedFilter = filter;
+  try {
+    localStorage.setItem(FILTER_KEY, filter);
+  } catch {
+    /* 無視 */
+  }
+  renderNotices();
+});
+
+function emptyFeedMessage(forDay) {
+  if (feedFilter === "notices") return forDay ? "この日の朝礼・連絡はありません。<br />No daily notices on this day." : "まだ朝礼・連絡はありません。<br />No daily notices yet.";
+  if (feedFilter === "rules") return forDay ? "この日の新しいルールはありません。<br />No new rules on this day." : "まだ新しいルールはありません。<br />No new rules yet.";
+  return forDay ? "この日のお知らせはありません。<br />No notices on this day." : "まだお知らせはありません。";
+}
 let lastSeen = "";
 let seenThisVisit = "";
 const showJapanese = new Set();
@@ -243,19 +290,20 @@ function renderDateResults() {
     return;
   }
   const items = [
-    ...searchNotices.map((notice) => renderNoticeItem(notice, lang)),
-    ...rules
+    ...(showNoticeItems() ? searchNotices.map((notice) => renderNoticeItem(notice, lang)) : []),
+    ...(showRuleItems() ? rules
       .filter((rule) => rule.updatedAt && dateKeyInJapan(rule.updatedAt) === searchDate)
-      .map((rule) => ruleFeedItem(rule, searchDate)),
+      .map((rule) => ruleFeedItem(rule, searchDate)) : []),
   ];
   noticeFeed.innerHTML = `
     <section class="feed-day">
       <h2 class="feed-date ${searchDate === todayInJapan() ? "is-today" : ""}">${searchDate === todayInJapan() ? '<span class="today-badge">今日</span>' : ""}${escapeHtml(formatFeedDate(searchDate, lang))}</h2>
-      ${items.join("") || '<p class="empty-state">この日のお知らせはありません。<br />No notices on this day.</p>'}
+      ${items.join("") || `<p class="empty-state">${emptyFeedMessage(true)}</p>`}
     </section>`;
 }
 
 function renderNotices() {
+  updateFilterChips();
   if (searchDate) {
     renderDateResults();
     return;
@@ -264,7 +312,7 @@ function renderNotices() {
   const today = todayInJapan();
 
   // 期限内の重要・緊急のお知らせ(緊急を先に)
-  const pinned = userNotices
+  const pinned = !showNoticeItems() ? [] : userNotices
     .filter((notice) => isPinned(notice, today))
     .sort((a, b) => (a.priority === "urgent" ? 0 : 1) - (b.priority === "urgent" ? 0 : 1) || b.date.localeCompare(a.date));
 
@@ -273,14 +321,14 @@ function renderNotices() {
     if (!days.has(key)) days.set(key, { notices: [], rules: [] });
     return days.get(key);
   };
-  userNotices.filter((notice) => !isPinned(notice, today)).forEach((notice) => dayOf(notice.date).notices.push(notice));
-  rules.forEach((rule) => {
+  if (showNoticeItems()) userNotices.filter((notice) => !isPinned(notice, today)).forEach((notice) => dayOf(notice.date).notices.push(notice));
+  if (showRuleItems()) rules.forEach((rule) => {
     if (rule.updatedAt) dayOf(dateKeyInJapan(rule.updatedAt)).rules.push(rule);
   });
   const keys = [...days.keys()].sort((a, b) => b.localeCompare(a)).slice(0, 60);
 
   if (!keys.length && !pinned.length) {
-    noticeFeed.innerHTML = '<p class="empty-state">まだお知らせはありません。</p>';
+    noticeFeed.innerHTML = `<p class="empty-state">${emptyFeedMessage(false)}</p>`;
     return;
   }
 

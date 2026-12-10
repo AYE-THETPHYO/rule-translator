@@ -1948,3 +1948,35 @@ input[type="date"] {
     box-shadow: none;
   }
 }
+
+/* お知らせタブの絞り込み(すべて / 朝礼・連絡 / 新しいルール) */
+.feed-filter {
+  margin: -6px 0 16px;
+}
+
+.feed-filter .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.feed-filter .chip small {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.filter-new {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--danger, #d33);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 20px;
+  text-align: center;
+}
