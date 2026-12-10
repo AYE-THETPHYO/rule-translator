@@ -1980,3 +1980,192 @@ input[type="date"] {
   line-height: 20px;
   text-align: center;
 }
+
+/* ===== 社員画面の新デザイン(うんまいファクトリーの赤・あたたかい色・Zen Kaku Gothic New) ===== */
+.user-page {
+  --bg: #faf6f2;
+  --bg-accent: #faf6f2;
+  --surface: #ffffff;
+  --surface-2: #fbf8f5;
+  --surface-3: #f5efea;
+  --line: #ece3dc;
+  --line-strong: #ddd2c9;
+  --text: #231c18;
+  --muted: #6f6660;
+  --primary: #c8102e;
+  --primary-strong: #a50d1e;
+  --primary-soft: #fbeee4;
+  --teal: #463d38;
+  --teal-soft: #f5efea;
+  --danger: #c62828;
+  --danger-soft: #fdeceb;
+  --warn: #8a4b00;
+  --warn-soft: #fff3df;
+  --radius: 12px;
+  --radius-sm: 10px;
+  --shadow-sm: 0 1px 2px rgba(35, 28, 24, 0.06);
+  --shadow: 0 4px 16px rgba(35, 28, 24, 0.08);
+  --font: "Zen Kaku Gothic New", "Yu Gothic UI", "Hiragino Sans", "Meiryo", system-ui, sans-serif;
+  background: var(--bg);
+}
+
+.user-page h1,
+.user-page h2,
+.user-page h3 {
+  font-family: "M PLUS Rounded 1c", var(--font);
+}
+
+/* 上の文字ロゴはバナーと重なるので出さない */
+.user-page .top-nav {
+  display: none;
+}
+
+.user-page .user-shell {
+  padding-top: 12px;
+}
+
+.user-page .app-banner {
+  border-radius: 14px;
+  margin-bottom: 12px;
+  box-shadow: none;
+}
+
+/* 言語と「日本語も表示」を1行に */
+.user-page .user-bar {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0;
+  margin-bottom: 12px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.user-page .user-bar .lang-select-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+}
+
+.user-page .lang-select-label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.user-page .lang-select-label select {
+  margin-top: 0;
+  height: 100%;
+  min-height: 48px;
+  padding-left: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23a50d1e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'/%3E%3C/svg%3E") no-repeat 13px center;
+}
+
+.user-page .user-bar .both-toggle {
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+/* お知らせ / ルール の切り替え */
+.user-page .user-tabs {
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.user-page .tab {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+.user-page .tab.active {
+  background: var(--primary);
+  box-shadow: none;
+}
+
+.user-page .tab.active .tab-badge {
+  background: #ffffff;
+  color: var(--danger);
+}
+
+/* すべて / 朝礼・連絡 / 新しいルール */
+.user-page .feed-filter .chip {
+  background: var(--primary-soft);
+  color: #8a3200;
+}
+
+.user-page .feed-filter .chip.active {
+  background: var(--text);
+  color: #ffffff;
+}
+
+.user-page .feed-tools {
+  box-shadow: none;
+}
+
+/* お知らせのカード: 左の色帯をやめて、重要・緊急だけ枠で目立たせる */
+.user-page .feed-item {
+  border-left: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.user-page .feed-item.is-new {
+  border-left-color: var(--line);
+  box-shadow: none;
+}
+
+.user-page .feed-item.priority-important {
+  border: 2px solid #d97706;
+  background: #ffffff;
+}
+
+.user-page .feed-item.priority-urgent {
+  border: 2px solid var(--danger);
+  background: #ffffff;
+}
+
+.user-page .feed-rule:hover {
+  border-color: var(--line-strong);
+  box-shadow: none;
+}
+
+.user-page .feed-kind {
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--teal);
+}
+
+.user-page .rule-kind {
+  padding: 0;
+  background: transparent;
+  color: var(--primary-strong);
+}
+
+.user-page .new-badge,
+.user-page .today-badge,
+.user-page .priority-badge {
+  border-radius: 6px;
+}
+
+.user-page .priority-badge.priority-important {
+  background: #b45309;
+  color: #ffffff;
+}
+
+.user-page .pinned-box {
+  border-radius: 14px;
+}
+
+.user-page .pinned-title::before {
+  content: none;
+}
