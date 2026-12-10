@@ -6,13 +6,13 @@
     <title>管理者画面 | 社内連絡・翻訳アプリ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   </head>
-  <body>
+  <body class="admin-page">
     <nav class="top-nav">
       <a class="brand has-logo" href="admin.html"><span class="brand-stack"><span class="brand-company" aria-label="うんまいファクトリー"><span class="r">う</span><span class="o">ん</span><span class="r">まいファクトリー</span></span></span></a>
       <div class="nav-links">
@@ -24,7 +24,15 @@
     </nav>
 
     <div class="app-shell">
+      <aside class="admin-side">
       <img class="app-banner" src="header.png" alt="社内連絡・翻訳アプリ(うんまいファクトリー)" />
+      <nav id="admin-tabs" class="admin-tabs" aria-label="管理メニュー" hidden>
+        <button class="tab active" data-tab="rules" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h4"></path></svg><span>ルール・PDF</span></button>
+        <button class="tab" data-tab="notices" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"></path></svg><span>毎日の連絡(朝礼)</span></button>
+        <a class="tab side-link" href="user.html" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg><span>社員の画面を見る</span></a>
+      </nav>
+      </aside>
+      <div class="admin-content">
 
       <section id="login-panel" class="panel login-panel" hidden>
         <h2>管理者ログイン</h2>
@@ -48,10 +56,6 @@
         </form>
       </section>
 
-      <nav id="admin-tabs" class="admin-tabs" aria-label="管理メニュー" hidden>
-        <button class="tab active" data-tab="rules" type="button">ルール・PDF</button>
-        <button class="tab" data-tab="notices" type="button">毎日の連絡(朝礼)</button>
-      </nav>
 
       <section id="reset-panel" class="panel login-panel" hidden>
         <h2>新しいパスワードを設定</h2>
@@ -78,6 +82,12 @@
             <h2 id="form-title">会社ルール翻訳フォーム</h2>
             <button id="reset-form" class="secondary-btn" type="button">新規作成</button>
           </div>
+          <ol id="rule-steps" class="steps" aria-label="手順">
+            <li data-step="1"><span class="step-bar"></span>1 内容</li>
+            <li data-step="2"><span class="step-bar"></span>2 言語</li>
+            <li data-step="3"><span class="step-bar"></span>3 翻訳・確認</li>
+            <li data-step="4"><span class="step-bar"></span>4 保存</li>
+          </ol>
 
           <form id="rule-form">
             <label>
@@ -254,6 +264,7 @@
           <div id="notice-list" class="manual-list"></div>
         </div>
       </section>
+      </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>

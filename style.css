@@ -1982,7 +1982,9 @@ input[type="date"] {
 }
 
 /* ===== 社員画面の新デザイン(うんまいファクトリーの赤・あたたかい色・Zen Kaku Gothic New) ===== */
-.user-page {
+.user-page,
+.admin-page {
+  color-scheme: light;
   --bg: #faf6f2;
   --bg-accent: #faf6f2;
   --surface: #ffffff;
@@ -2011,7 +2013,10 @@ input[type="date"] {
 
 .user-page h1,
 .user-page h2,
-.user-page h3 {
+.user-page h3,
+.admin-page h1,
+.admin-page h2,
+.admin-page h3 {
   font-family: "M PLUS Rounded 1c", var(--font);
 }
 
@@ -2234,4 +2239,189 @@ input[type="date"] {
   border-left: 2.5px solid #ffffff;
   border-bottom: 2.5px solid #ffffff;
   transform: translateY(-1px) rotate(-45deg);
+}
+
+/* ===== 管理者画面の新デザイン ===== */
+.admin-page {
+  --teal: #12805c;
+  --teal-soft: #e5f5ec;
+}
+
+.admin-page .top-nav {
+  justify-content: flex-end;
+}
+
+.admin-page .top-nav .brand {
+  display: none;
+}
+
+.admin-page .app-shell {
+  max-width: 1440px;
+}
+
+.admin-side {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-page .app-banner {
+  margin-bottom: 14px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.admin-page .admin-tabs {
+  width: auto;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.admin-page .admin-tabs .tab {
+  gap: 10px;
+  min-height: 44px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.admin-page .admin-tabs .tab svg {
+  flex: none;
+}
+
+.admin-page .admin-tabs .tab.active {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  box-shadow: none;
+}
+
+/* 広い画面: 左にメニュー、右に作業エリア */
+@media (min-width: 1100px) {
+  .admin-page .app-shell {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .admin-side {
+    position: sticky;
+    top: 76px;
+  }
+
+  .admin-page .admin-tabs {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px;
+    margin: 0;
+  }
+
+  .admin-page .admin-tabs .tab {
+    flex: none;
+    justify-content: flex-start;
+    padding: 10px 12px;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .admin-page .admin-tabs .side-link {
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 10px 10px;
+  }
+}
+
+/* メニューがある中くらいの画面では、パネルを縦に並べる */
+@media (min-width: 1100px) and (max-width: 1399px) {
+  .admin-page .layout,
+  .admin-page .notice-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-page .viewer-panel {
+    position: static;
+  }
+}
+
+.admin-page .panel {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.admin-page .primary-btn {
+  border-radius: 10px;
+  background: var(--primary);
+  box-shadow: none;
+}
+
+.admin-page .primary-btn:hover {
+  background: var(--primary-strong);
+  box-shadow: none;
+  transform: none;
+}
+
+.admin-page .secondary-btn,
+.admin-page .small-btn {
+  border-radius: 10px;
+}
+
+/* 手順(1 内容 → 2 言語 → 3 翻訳・確認 → 4 保存) */
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line-strong);
+}
+
+.steps li.done,
+.steps li.current {
+  color: var(--primary-strong);
+}
+
+.steps li.current {
+  font-weight: 700;
+}
+
+.steps li.done .step-bar,
+.steps li.current .step-bar {
+  background: var(--primary);
+}
+
+/* 言語ごとの速さの目安 */
+.admin-page .language-options {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+.language-option .lang-name {
+  min-width: 0;
+}
+
+.language-option .speed {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.speed.fast {
+  color: #12805c;
+}
+
+.speed.slow {
+  color: #8a4b00;
 }

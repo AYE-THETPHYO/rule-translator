@@ -67,11 +67,18 @@ function setMode(mode) {
 }
 
 // ===== 翻訳先言語の選択 =====
+// Chrome内蔵翻訳が使える言語(数秒で終わる)。それ以外はPCの翻訳AIを使うので数分かかる
+const CHROME_FAST_LANGS = new Set(["ar", "bg", "bn", "cs", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "hr", "hu", "id", "it", "kn", "ko", "lt", "mr", "nl", "no", "nb", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "ta", "te", "th", "tr", "uk", "vi", "zh"]);
+function isFastLang(code) {
+  return hasChromeTranslator() && CHROME_FAST_LANGS.has(code) && !chromeUnavailable.has(code);
+}
+
 function renderLanguageOptions(checked = DEFAULT_LANGUAGES) {
   const option = ([code, info]) => `
       <label class="language-option" data-search="${escapeHtml(`${info.name} ${code} ${nativeLanguageName(code)}`.toLocaleLowerCase("ja"))}">
         <input type="checkbox" value="${code}" ${checked.has(code) ? "checked" : ""} />
-        ${escapeHtml(info.label)}
+        <span class="lang-name">${escapeHtml(info.label)}</span>
+        ${isFastLang(code) ? '<span class="speed fast">すぐ</span>' : '<span class="speed slow">AI・数分</span>'}
       </label>
     `;
   const common = COMMON_LANGS.filter((code) => LANGS[code]).map((code) => [code, LANGS[code]]);
@@ -116,8 +123,10 @@ function applyLanguageFilter() {
 }
 
 function renderEngineNote() {
-  engineNote.textContent = (hasChromeTranslator() ? "Chrome内蔵翻訳と、" : "")
-    + "このPCで動く翻訳AI(無料・上限なし)で翻訳します。初回だけ翻訳AIのダウンロード(数百MB)に数分かかります。"
+  engineNote.textContent = (hasChromeTranslator()
+    ? "「すぐ」の言語はChrome内蔵翻訳で数秒、「AI・数分」の言語はこのPCで動く翻訳AI(無料・上限なし)で時間がかかります。"
+    : "このPCのChromeには内蔵翻訳がないため、すべての言語をこのPCで動く翻訳AI(無料・上限なし)で翻訳します。Chromeを最新にすると、多くの言語が数秒で終わります。")
+    + "初回だけ翻訳AIのダウンロード(約870MB)に数分かかります。"
     + "翻訳できなかった言語は「未翻訳」として保存され、あとで「翻訳をやり直す」で翻訳できます。";
 }
 
@@ -294,6 +303,19 @@ function populateForm(rule) {
   submitBtn.textContent = "翻訳する(保存前に確認できます)";
   showStatus("");
   titleInput.focus();
+}
+
+// ===== 手順の表示(1 内容 → 2 言語 → 3 翻訳・確認 → 4 保存) =====
+function setStep(step) {
+  document.querySelectorAll("#rule-steps [data-step]").forEach((item) => {
+    const n = Number(item.dataset.step);
+    // 1と2は同じ入力画面なので、入力中は両方を「今ここ」にする
+    const current = n === step || (step === 2 && n === 1);
+    item.classList.toggle("current", current);
+    item.classList.toggle("done", n < step && !current);
+    if (current) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  });
 }
 
 function setBusy(busy) {
@@ -546,6 +568,7 @@ ruleForm.addEventListener("submit", async (event) => {
   const previous = wasEditing ? getRuleById(editingId) : null;
   const ruleId = editingId || createId();
 
+  setStep(3);
   setBusy(true);
   try {
     // 元ファイルのページ画像(編集時に新しいファイルがなければ保存済みの元ファイルを使う)
@@ -579,6 +602,7 @@ ruleForm.addEventListener("submit", async (event) => {
     openReview({ payload, pages, file: currentFile, wasEditing, fromForm: true, failedLangs });
     showStatus(`翻訳が終わりました。訳を確認・修正してから「この内容でPDFを作成して保存」を押してください。${engineSummary()}`);
   } catch (error) {
+    setStep(2);
     showStatus(`翻訳に失敗しました: ${error.message}`, true);
   } finally {
     setBusy(false);
@@ -592,6 +616,7 @@ function reviewLangs() {
 
 function openReview(state) {
   reviewState = state;
+  setStep(3);
   reviewLang = reviewLangs()[0] || "";
   reviewTitle.textContent = `翻訳の確認・修正: ${state.payload.title}`;
   ruleForm.hidden = true;
@@ -602,6 +627,7 @@ function openReview(state) {
 
 function closeReview() {
   reviewState = null;
+  setStep(2);
   reviewPanel.hidden = true;
   ruleForm.hidden = false;
 }
@@ -675,6 +701,7 @@ async function finishSave() {
   if (isBusy || !reviewState) return;
   const { payload, file, wasEditing, fromForm, failedLangs } = reviewState;
   let { pages } = reviewState;
+  setStep(4);
   setBusy(true);
   try {
     Object.entries(payload.blockTranslations || {}).forEach(([lang, texts]) => {
@@ -721,6 +748,7 @@ async function finishSave() {
     const doneMessage = wasEditing ? "ルールと翻訳PDFを更新しました。" : "翻訳PDFを作成して保存しました。";
     showStatus(failedLangs.length ? `${doneMessage} ${pendingMessage(failedLangs)}` : doneMessage, failedLangs.length > 0);
   } catch (error) {
+    setStep(3);
     showStatus(`保存に失敗しました: ${error.message}`, true);
   } finally {
     setBusy(false);
@@ -961,5 +989,6 @@ logoutBtn.addEventListener("click", async () => {
 window.addEventListener("DOMContentLoaded", () => {
   enableLocalAi((message) => showStatus(message));
   renderEngineNote();
+  setStep(2);
   startAdmin();
 });
