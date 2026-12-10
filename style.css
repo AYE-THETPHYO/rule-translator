@@ -2169,3 +2169,69 @@ input[type="date"] {
 .user-page .pinned-title::before {
   content: none;
 }
+
+/* 絞り込みボタン: スマホでも3つが1行に並ぶよう、英語は下に小さく */
+.user-page .feed-filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.user-page .feed-filter .chip {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.user-page .feed-filter .chip small {
+  font-size: 0.68rem;
+}
+
+.user-page .feed-filter .filter-new {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+}
+
+/* PDFの印: 影やグラデーションをやめて平らに */
+.user-page .pdf-icon {
+  background: var(--danger-soft);
+  color: #b32727;
+  box-shadow: none;
+}
+
+/* 「日本語も表示」のチェック */
+.user-page .both-toggle input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.user-page .both-toggle input:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.user-page .both-toggle input:checked::after {
+  content: "";
+  width: 10px;
+  height: 5px;
+  border-left: 2.5px solid #ffffff;
+  border-bottom: 2.5px solid #ffffff;
+  transform: translateY(-1px) rotate(-45deg);
+}
