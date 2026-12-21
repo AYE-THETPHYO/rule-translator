@@ -96,9 +96,9 @@
             </label>
 
             <label>
-              日本語のファイル(PDF・スライドPDF・画像) ※なくても作成できます
-              <input id="pdfUpload" name="pdfUpload" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" />
-              <small>ファイルがない場合は、下の「日本語本文」にルールの文章を入力するだけで、アプリがルールとPDF(日本語・各言語)を作成します。PowerPointは「ファイル → エクスポート → PDF」で保存してからアップロードしてください。編集時は未選択でも元のファイルを維持します。</small>
+              日本語のファイル(PDF・Word・Excel・画像) ※なくても作成できます
+              <input id="pdfUpload" name="pdfUpload" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,.docx,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" />
+              <small>ファイルがない場合は、下の「日本語本文」にルールの文章を入力するだけで、アプリがルールとPDF(日本語・各言語)を作成します。Word・Excelは文章を読み取り、テキストのみの翻訳PDFを作ります(古い .doc は .docx で保存し直してください)。PowerPointは「ファイル → エクスポート → PDF」で保存してからアップロードしてください。編集時は未選択でも元のファイルを維持します。</small>
             </label>
 
             <fieldset>
@@ -231,7 +231,7 @@
                 写真・ファイルを添付(任意)
                 <input id="notice-files" type="file" multiple accept="image/*,application/pdf,.pdf,.xlsx,.xls,.docx,.doc,.pptx,.ppt" />
               </label>
-              <small>写真は自動で見やすい大きさに縮小します。1ファイル20MBまで。</small>
+              <small>写真は自動で見やすい大きさに縮小します。Word・Excel は中の文章を本文に読み込みます。1ファイル20MBまで。</small>
               <div id="notice-attachments" class="attachment-list"></div>
             </div>
             <div class="notice-langs">

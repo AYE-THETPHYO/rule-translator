@@ -34,6 +34,7 @@ let editingId = "";
 let selectedLang = "ja";
 let isBusy = false;
 let currentFile = null; // 今回アップロードしたファイル
+let currentOfficeName = ""; // 今回読み取った Word・Excel のファイル名(文章だけ使う)
 let currentPages = null; // そのページ画像
 let currentBlocks = []; // 読み取った日本語ブロック
 let ocrWorkerPromise = null;
@@ -215,10 +216,88 @@ async function readFile(file) {
   return { pages, blocks };
 }
 
+// ===== Word・Excel の読み取り(文章だけ取り出す) =====
+const scriptLoads = {};
+function loadScriptOnce(url) {
+  if (!scriptLoads[url]) {
+    scriptLoads[url] = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = url;
+      script.onload = resolve;
+      script.onerror = () => {
+        delete scriptLoads[url];
+        reject(new Error("読み取り用のプログラムを読み込めませんでした。インターネット接続を確認してください。"));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return scriptLoads[url];
+}
+
+function officeKind(file) {
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".docx")) return "word";
+  if (/\.(xlsx|xls|csv)$/.test(name)) return "excel";
+  if (name.endsWith(".doc")) return "old-word";
+  return "";
+}
+
+async function extractOfficeText(file, kind) {
+  const buffer = await file.arrayBuffer();
+  if (kind === "word") {
+    await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
+    const result = await window.mammoth.extractRawText({ arrayBuffer: buffer });
+    return result.value;
+  }
+  await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+  const book = window.XLSX.read(buffer, { type: "array" });
+  const sheets = book.SheetNames.map((name) => {
+    const rows = window.XLSX.utils.sheet_to_json(book.Sheets[name], { header: 1, blankrows: false, defval: "" });
+    const lines = rows
+      .map((row) => row.map((cell) => String(cell).trim()).filter(Boolean).join("　"))
+      .filter(Boolean);
+    return { name, lines };
+  }).filter((sheet) => sheet.lines.length);
+  return sheets
+    .map((sheet) => (sheets.length > 1 ? [`【${sheet.name}】`, ...sheet.lines] : sheet.lines).join("\n"))
+    .join("\n\n");
+}
+
+async function handleOfficeFile(file, kind) {
+  if (kind === "old-word") {
+    throw new Error("古い形式の Word(.doc)は読めません。Word で「名前を付けて保存」→「Word 文書(.docx)」で保存し直してください。");
+  }
+  showStatus(kind === "word" ? "Word の文章を読み取っています…" : "Excel の文章を読み取っています…");
+  const text = (await extractOfficeText(file, kind))
+    .replace(/\r/g, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  currentFile = null;
+  currentPages = null;
+  currentBlocks = [];
+  currentOfficeName = file.name;
+  japaneseTextInput.value = text;
+  if (!titleInput.value.trim()) titleInput.value = file.name.replace(/\.[^.]+$/, "");
+  setMode("text");
+  renderBlocks();
+  if (text) {
+    showStatus(`${file.name} から文章を読み取りました。下の「日本語本文」を確認・修正してから保存してください(テキストのみの翻訳PDFになります)。`);
+  } else {
+    showStatus("文章を読み取れませんでした。下の「日本語本文」に文章を入力してください。", true);
+  }
+}
+
 async function handleFileSelected(file) {
   if (!file) return;
   setBusy(true);
   try {
+    currentOfficeName = "";
+    const kind = officeKind(file);
+    if (kind) {
+      await handleOfficeFile(file, kind);
+      return;
+    }
     const { pages, blocks } = await readFile(file);
     currentFile = file;
     currentPages = pages;
@@ -280,6 +359,7 @@ function resetForm() {
   pdfUploadInput.value = "";
   editingId = "";
   currentFile = null;
+  currentOfficeName = "";
   currentPages = null;
   currentBlocks = [];
   setMode("layout");
@@ -589,7 +669,7 @@ ruleForm.addEventListener("submit", async (event) => {
       blockTranslations: {},
       titleTranslations: {},
       pendingLangs: [],
-      pdfName: currentFile ? currentFile.name : previous?.pdfName || "",
+      pdfName: currentFile ? currentFile.name : currentOfficeName ? "" : previous?.pdfName || "",
       createdAt: previous?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };

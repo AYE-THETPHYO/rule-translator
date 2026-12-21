@@ -173,8 +173,47 @@ noticeFilesInput.addEventListener("change", async () => {
     else newAttachmentFiles.push(file);
   }
   renderAttachments();
-  if (tooBig.length) showNoticeStatus(`20MBを超えるファイルは添付できません: ${tooBig.join("、")}`, true);
+  if (tooBig.length) {
+    showNoticeStatus(`20MBを超えるファイルは添付できません: ${tooBig.join("、")}`, true);
+    return;
+  }
+  await readOfficeIntoNotice(files.filter((file) => file.size <= MAX_ATTACHMENT_BYTES));
 });
+
+// 添付した Word・Excel の文章を本文に入れる(添付ファイルはそのまま残す)
+async function readOfficeIntoNotice(files) {
+  const readable = files.filter((file) => ["word", "excel"].includes(officeKind(file)));
+  if (!readable.length) {
+    if (files.some((file) => officeKind(file) === "old-word")) {
+      showNoticeStatus("古い形式の Word(.doc)は添付のみです。文章を読み込むには .docx で保存し直してください。", true);
+    }
+    return;
+  }
+  const read = [];
+  const failed = [];
+  for (const file of readable) {
+    try {
+      showNoticeStatus(`${file.name} の文章を読み取っています…`);
+      const text = (await extractOfficeText(file, officeKind(file)))
+        .replace(/\r/g, "")
+        .replace(/[ \t]+\n/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+      if (!text) { failed.push(file.name); continue; }
+      const current = noticeBodyInput.value.trim();
+      noticeBodyInput.value = current ? `${current}\n\n${text}` : text;
+      if (!noticeTitleInput.value.trim()) noticeTitleInput.value = file.name.replace(/\.[^.]+$/, "");
+      read.push(file.name);
+    } catch (error) {
+      failed.push(file.name);
+    }
+  }
+  noticeBodyInput.dispatchEvent(new Event("input", { bubbles: true }));
+  const messages = [];
+  if (read.length) messages.push(`${read.join("、")} の文章を本文に入れました。確認・修正してから「翻訳する」を押してください(ファイルも添付されます)。`);
+  if (failed.length) messages.push(`${failed.join("、")} からは文章を読み取れませんでした(添付はされます)。`);
+  showNoticeStatus(messages.join(" "), !read.length);
+}
 
 noticeAttachmentsEl.addEventListener("click", (event) => {
   const key = event.target.dataset.removeAttachment;
